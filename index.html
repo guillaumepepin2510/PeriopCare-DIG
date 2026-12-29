@@ -1987,7 +1987,7 @@ function genererAnticoag(){
       if(bridgeIndication){
         if(indication === 'valve'){
           if(dfg === null){
-            alerts.push('Valve mécanique : renseigner le DFG pour choisir le schéma de relais et son alternative en cas d’insuffisance rénale.');
+            alerts.push('Valve mécanique : renseigner si possible le DFG pour choisir le schéma de relais et son alternative en cas d’insuffisance rénale.');
           } else if(dfg < 15){
             pre.push('Valve mécanique avec DFGe < 15 mL/min/1,73 m² : relais préopératoire par HNF IVSE (alternative privilégiée à l’énoxaparine, non recommandée à ce niveau de fonction rénale) ; début le soir de J-3, arrêt 6 heures avant le geste. Avis spécialisé et protocole hospitalier nécessaires.');
           } else if(dfg < 30){
