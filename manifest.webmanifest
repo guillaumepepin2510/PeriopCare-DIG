@@ -1,6 +1,6 @@
 {
   "name": "PériopCare-DIG",
-  "short_name": "PérioopCare-DIG",
+  "short_name": "PériopCare-DIG",
   "description": "Recommandations péri-opératoires des anticoagulants et des antidiabétiques",
   "start_url": "./",
   "display": "standalone",
