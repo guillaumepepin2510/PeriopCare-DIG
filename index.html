@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<title>Diabète Péri-Opératoire</title>
+<title>PeriopCare-DIG</title>
 
 <!-- Google Analytics -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-3BB0P5ZVS9"></script>
@@ -29,7 +29,7 @@ gtag('config', 'G-3BB0P5ZVS9');
 <meta name="theme-color" content="#005EB8">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Diabète PO">
+<meta name="apple-mobile-web-app-title" content="PeriopCare-DIG">
  
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
@@ -1987,7 +1987,7 @@ function genererAnticoag(){
       if(bridgeIndication){
         if(indication === 'valve'){
           if(dfg === null){
-            alerts.push('Valve mécanique : renseigner si possible le DFG pour choisir le schéma de relais et son alternative en cas d’insuffisance rénale.');
+            alerts.push('Valve mécanique : renseigner le DFG pour choisir le schéma de relais et son alternative en cas d’insuffisance rénale.');
           } else if(dfg < 15){
             pre.push('Valve mécanique avec DFGe < 15 mL/min/1,73 m² : relais préopératoire par HNF IVSE (alternative privilégiée à l’énoxaparine, non recommandée à ce niveau de fonction rénale) ; début le soir de J-3, arrêt 6 heures avant le geste. Avis spécialisé et protocole hospitalier nécessaires.');
           } else if(dfg < 30){
