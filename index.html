@@ -1963,25 +1963,42 @@ function genererAnticoag(){
 
     if(isAOD){
       const risqueFaible = proc === 'endo_faible' || proc === 'digestive_faible';
-      if(indication === 'fa_sans_avc' && risqueFaible){
-        pre.push('FA sans antécédent d’AVC, d’AIT ou d’embolie systémique sous AOD – procédure à faible risque : sauter les prises de la veille au soir et du matin du geste ; reprendre l’AOD à la posologie habituelle au moins 6 heures après la fin du geste.');
+      const nomAOD = t === 'apixaban' ? 'Apixaban' :
+        t === 'rivaroxaban' ? 'Rivaroxaban' :
+        t === 'edoxaban' ? 'Edoxaban' : 'Dabigatran';
+
+      // Hiérarchie unique : neuraxial > faible risque > risque élevé.
+      // Une seule branche produit le calendrier préopératoire pour chaque AOD.
+      if(neuraxial){
+        pre.push(`${nomAOD} : dernière prise à J-5 avant la procédure neuraxiale (rachianesthésie / péridurale), conformément aux RFE GIHP-SFAR 2026.`);
+        if(dfg === null){
+          alerts.push('DFG non renseigné : le délai neuraxial de J-5 ne peut pas être validé sans vérifier la fonction rénale.');
+        } else if(dfg < 50){
+          alerts.push('DFG < 50 mL/min/1,73 m² avec procédure neuraxiale : insuffisance rénale nécessitant une adaptation/validation spécialisée du délai d’arrêt ; ne pas considérer J-5 comme automatiquement suffisant.');
+        }
+      } else if(risqueFaible){
+        pre.push(`${nomAOD} – procédure à faible risque hémorragique : ne pas prendre l’AOD la veille au soir ni le matin du geste, quel que soit le schéma posologique et l’indication. Pas de relais héparinique préopératoire.`);
+        pre.push('Reprise à la posologie habituelle au moins 6 heures après la fin du geste, uniquement en l’absence de saignement et après accord de l’équipe réalisant le geste.');
       } else if(dfg === null){
-        alerts.push('DFG nécessaire pour déterminer le dernier jour de prise d’un AOD dans le protocole.');
+        alerts.push(`${nomAOD} : renseigner le DFG pour déterminer le délai d’arrêt avant une procédure à risque hémorragique élevé.`);
       } else if(t === 'dabigatran' && dfg < 30){
-        alerts.push('Dabigatran : DFG < 30 mL/min, traitement indiqué comme non recommandé dans le protocole. Vérification médicale nécessaire.');
+        alerts.push('Dabigatran avec DFG < 30 mL/min/1,73 m² : traitement non recommandé dans le référentiel ; conduite à valider avec un spécialiste. Aucun calendrier automatique n’est généré.');
       } else {
         let last;
-        if(neuraxial) last = 'J-5';
-        else if(t === 'dabigatran') last = dfg >= 50 ? 'J-3' : 'J-5';
-        else last = dfg >= 30 ? 'J-3' : 'J-5';
-        pre.push(`${t === 'apixaban' ? 'Apixaban' : t === 'rivaroxaban' ? 'Rivaroxaban' : t === 'edoxaban' ? 'Edoxaban' : 'Dabigatran'} : dernière prise ${last} selon le DFG${neuraxial ? ' (procédure neuraxiale : dernière prise J-5)' : ''}.`);
+        if(t === 'dabigatran'){
+          last = dfg >= 50 ? 'J-3' : 'J-5';
+        } else {
+          last = dfg >= 30 ? 'J-3' : 'J-5';
+        }
+        pre.push(`${nomAOD} : dernière prise ${last} avant la procédure à risque hémorragique élevé (DFG ${dfg} mL/min/1,73 m²), selon les RFE GIHP-SFAR 2026.`);
+        if(dfg < 15) alerts.push('DFG < 15 mL/min/1,73 m² : situation relevant d’un avis expert ; le délai automatique J-5 ne suffit pas à définir la conduite.');
+        pre.push('Pas de relais héparinique préopératoire ni de dosage préopératoire systématique.');
       }
-      pre.push('Pas de relais héparinique préopératoire.');
-      if(indication === 'fa_sans_avc' && !risqueFaible){
-        pre.push('FA sans antécédent d’AVC, d’AIT ou d’embolie systémique sous AOD : après un geste à risque hémorragique élevé, reprise de l’AOD à la posologie habituelle, idéalement entre 48 et 72 heures, sans relais héparinique à dose curative.');
+
+      if(indication === 'fa_sans_avc' && !risqueFaible && !neuraxial){
+        pre.push('FA sans antécédent d’AVC, d’AIT ou d’embolie systémique sous AOD : après un geste à risque hémorragique élevé, reprise à la posologie habituelle idéalement entre 48 et 72 heures, sans relais héparinique à dose curative, sous réserve de l’hémostase et de l’accord de l’équipe.');
       }
-      pre.push('En cas de doute : dosage de la concentration résiduelle (objectif < 30 ng/mL).');
-      if(dfg !== null) pre.push('Vérifier que la posologie de l’AOD est adaptée au DFG.');
+      if(dfg !== null) pre.push('Vérifier que la posologie de l’AOD est adaptée à la fonction rénale.');
     }
 
     if(t === 'hbpm'){
@@ -2005,17 +2022,17 @@ function genererAnticoag(){
   };
 
   if(proc === 'endo_faible'){
-    pre.push('Endoscopie à faible risque : antiagrégants poursuivis (y compris bithérapie) ; AVK poursuivis ; AOD : pas de prise la veille au soir ni le matin de l’intervention.');
+    pre.push('Endoscopie à faible risque : appliquer exclusivement les consignes spécifiques générées pour chaque médicament ; ce rappel de classification ne crée aucune consigne d’arrêt ou de poursuite supplémentaire. En cas de procédure neuraxiale associée, le délai neuraxial prévaut.');
   } else if(proc === 'endo_eleve'){
-    pre.push('Endoscopie à haut risque hémorragique : appliquer le schéma d’arrêt correspondant au traitement (classification endoscopique affichée à côté du champ).');
+    pre.push('Endoscopie à haut risque hémorragique : se reporter aux consignes spécifiques de chaque traitement générées ci-dessus ; ne pas ajouter de calendrier d’arrêt générique.');
   } else if(proc === 'endo_tres_eleve'){
-    pre.push('Endoscopie à très haut risque hémorragique (notamment ampullectomie, ESD étendue ou drainage de collection pancréatique) : appliquer le schéma d’arrêt correspondant au traitement et valider la stratégie avec l’endoscopiste et l’anesthésiste.');
+    pre.push('Endoscopie à très haut risque hémorragique (notamment ampullectomie, ESD étendue ou drainage de collection pancréatique) : les consignes médicamenteuses ci-dessus doivent être validées avec l’endoscopiste et l’anesthésiste ; aucun délai supplémentaire n’est calculé automatiquement.');
   } else if(proc === 'digestive_faible'){
-    pre.push('Risque faible : réservé aux gestes proctologiques simples listés dans le tableau. Le tableau fourni ne classe aucune chirurgie digestive viscérale programmée en faible risque. Antiagrégants et AVK poursuivis ; pour les AOD, pas de prise la veille au soir ni le matin de l’intervention selon le schéma endoscopique/proctologique de faible risque du protocole.');
+    pre.push('Risque faible : réservé aux gestes proctologiques simples listés dans le tableau. Le tableau fourni ne classe aucune chirurgie digestive viscérale programmée en faible risque. Appliquer exclusivement les consignes spécifiques générées pour chaque médicament ; ce rappel de classification ne crée aucune consigne supplémentaire. En cas de procédure neuraxiale associée, le délai neuraxial prévaut.');
   } else if(proc === 'digestive_eleve'){
-    pre.push('Chirurgie digestive programmée ou chirurgie proctologique à haut risque : risque hémorragique élevé ; appliquer le schéma d’arrêt correspondant au traitement.');
+    pre.push('Chirurgie digestive programmée ou chirurgie proctologique à haut risque : risque hémorragique élevé ; les délais spécifiques de chaque traitement sont indiqués ci-dessus.');
   } else if(proc === 'digestive_tres_eleve'){
-    pre.push('Chirurgie digestive à très haut risque (situations critiques listées dans le tableau) : appliquer le schéma d’arrêt correspondant au traitement et discuter la stratégie avec les équipes chirurgicale, anesthésique et spécialisée.');
+    pre.push('Chirurgie digestive à très haut risque (situations critiques listées dans le tableau) : valider les consignes médicamenteuses ci-dessus avec les équipes chirurgicale, anesthésique et spécialisée ; aucun délai supplémentaire n’est calculé automatiquement.');
   } else if(proc === 'autre'){
     alerts.push('Procédure non détaillée dans le formulaire : se reporter au protocole complet et appliquer le schéma adapté au geste.');
   }
@@ -2046,7 +2063,7 @@ function genererAnticoag(){
   htmlOut += acBlock('Conduite préopératoire', pre);
   htmlOut += acBlock('Compression pneumatique intermittente per- et postopératoire', cpiItems, cpiIndiquee ? '' : 'warning');
   htmlOut += acBlock('Points de vigilance / informations manquantes', alerts, 'warning');
-  htmlOut += `<div class="source-note"><strong>Source unique :</strong> protocole « Gestion des traitements anticoagulants et antiplaquettaires » fourni dans cette conversation (version TEST, Anesthésie-Réanimation Timone 1, secteur digestif). Les seuils EP/TVP et coronaires sont regroupés dans le formulaire sans modifier les seuils du document. La situation HeartMate 3 reprend uniquement les consignes préopératoires nécessaires à l’algorithme. La CPI est conservée per- et postopératoire selon les critères du protocole. Les modalités générales de reprise anticoagulante et la thromboprophylaxie pharmacologique postopératoires restent exclues. Les situations non explicitement couvertes ne sont pas extrapolées.</div></div>`;
+  htmlOut += `<div class="source-note"><strong>Références et limites :</strong> le module AOD a été harmonisé avec les RFE GIHP-SFAR 2026 pour les délais d’arrêt selon le risque hémorragique et la fonction rénale, et avec le document SFED 2023 pour la classification endoscopique. Pour une procédure neuraxiale, la dernière prise d’AOD est fixée à J-5 dans les RFE 2026 ; si DFG < 50 mL/min/1,73 m² ou DFG inconnu, une validation spécialisée est signalée. Les autres conduites (AVK, antiagrégants, relais, HeartMate 3 et CPI) restent fondées sur le protocole local fourni et doivent être validées par l’équipe référente. Cette application est une aide à la décision et ne remplace pas une prescription médicale ni la validation anesthésique/spécialisée.</div></div>`;
   const target = document.getElementById('resultatAnticoag');
   target.innerHTML = htmlOut;
   target.style.display = 'block';
