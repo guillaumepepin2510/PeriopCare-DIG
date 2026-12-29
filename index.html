@@ -1947,7 +1947,9 @@ function genererAnticoag(){
       const isP2Y12 = ['clopidogrel','ticagrelor','prasugrel'].includes(t);
       const isAspirin = t === 'aspirine';
       if(isAspirin){
-        if(proc === 'endo_tres_eleve'){
+        if(neuraxial && aspirinDose !== 75){
+          pre.push(`Procédure neuraxiale : relais de l’aspirine ${aspirinDose} mg/j par aspirine 75 mg/j à partir de J-5 avant le geste.`);
+        } else if(proc === 'endo_tres_eleve'){
           pre.push(`Aspirine ${aspirinDose} mg/j – endoscopie à très haut risque hémorragique : arrêt recommandé 5 jours avant (dernière prise à J-5), à discuter avec l’endoscopiste et le prescripteur selon le risque thrombotique individuel.`);
         } else if(aspirinDose < 200){
           pre.push(`Aspirine ${aspirinDose} mg/j (< 200 mg/j) : poursuivie pour cette procédure, à la dose habituelle.`);
@@ -2103,6 +2105,11 @@ function genererAnticoag(){
     ${traitements.includes('aspirine') ? `<p><strong>Dose d’aspirine :</strong> ${aspirinDose} mg/j</p>` : ''}
     <p><strong>Intervention :</strong> ${document.getElementById('acProcedure').selectedOptions[0].text}</p>`;
   htmlOut += acBlock('Conduite préopératoire', pre);
+  // Note informative affichée uniquement dans la recommandation générée,
+  // sans être transmise au texte d'ordonnance.
+  if(traitements.includes('aspirine')){
+    htmlOut += acBlock('Information complémentaire – aspirine', ['Si l’aspirine est prescrite en prévention primaire chez un patient sans antécédent cardiovasculaire : dernière prise à J-3 possible si le risque hémorragique prime.']);
+  }
   htmlOut += acBlock('Compression pneumatique intermittente per- et postopératoire', cpiItems, cpiIndiquee ? '' : 'warning');
   htmlOut += acBlock('Points de vigilance / informations manquantes', alerts, 'warning');
   htmlOut += `<div class="source-note"><strong>Références et limites :</strong> le module AOD a été harmonisé avec les RFE GIHP-SFAR 2026 pour les délais d’arrêt selon le risque hémorragique et la fonction rénale, et avec le document SFED 2023 pour la classification endoscopique. Pour une procédure neuraxiale, la dernière prise d’AOD est fixée à J-5 dans les RFE 2026 ; si DFG < 50 mL/min/1,73 m² ou DFG inconnu, une validation spécialisée est signalée. Pour l’aspirine en endoscopie à très haut risque, l’arrêt reste une décision individualisée ; le délai conditionnel de J-5 s’appuie notamment sur le consensus de position 2025 pour la papillectomie endoscopique, tandis que les recommandations BSG/ESGE demandent une évaluation individuelle du rapport risque thrombotique/risque hémorragique. Les autres conduites (AVK, antiagrégants, relais, HeartMate 3 et CPI) restent fondées sur le protocole local fourni et doivent être validées par l’équipe référente. Cette application est une aide à la décision et ne remplace pas une prescription médicale ni la validation anesthésique/spécialisée.</div></div>`;
@@ -2134,6 +2141,9 @@ async function copierOrdonnanceAnticoag(){
   const contientTinzaparine = items.some(x => /tinzaparine/i.test(x)) || (relaisIndique && (indicationFAAVC || indicationMTEV));
   const contientEnoxaparine = items.some(x => /énoxaparine|enoxaparine/i.test(x)) || (relaisIndique && indicationValve);
   const contientRelaisHBPM = contientTinzaparine || contientEnoxaparine || items.some(x => /HBPM curative/i.test(x));
+  // Un relais neuraxial par aspirine 75 mg doit aussi ouvrir les rubriques d'ordonnance,
+  // même lorsqu'aucun relais injectable (HBPM/HNF) n'est indiqué.
+  const contientRelaisAspirine = items.some(x => /relais de l’aspirine|relais par aspirine|aspirine 75 mg/i.test(x));
   const alternativeRenale = items.some(x => /Alternative si DFGe 15.?29/i.test(x));
   // L'alternative par HNF calcique SC concerne les relais AVK en IRC sévère (DFGe < 30).
   const alternativeHnfCalcique = contientRelaisHNF && items.some(x => /DFG < 30 avec indication de relais/i.test(x));
@@ -2162,7 +2172,7 @@ async function copierOrdonnanceAnticoag(){
     texte += '• Aucune consigne médicamenteuse préopératoire exploitable n’a été générée. Vérification médicale nécessaire.\n';
   }
 
-  if(contientRelaisHBPM || contientRelaisHNF || avkSelectionne){
+  if(contientRelaisHBPM || contientRelaisHNF || avkSelectionne || contientRelaisAspirine){
     // Rubriques conservées pour toute ordonnance AVK ; stratégie affichée selon indication.
     texte += '\nRELAIS – INDICATION POUR LE MÉDECIN\n';
     if(contientRelaisHNF && !valveDFGInconnu){
@@ -2171,7 +2181,7 @@ async function copierOrdonnanceAnticoag(){
       }
     }
     if(!contientRelaisHBPM && !contientRelaisHNF){
-      texte += '• Aucun relais injectable n’est généré pour l’indication sélectionnée ; confirmer la stratégie avec le médecin référent.\n';
+      texte += '• Aucun relais injectable n’est généré pour l’indication sélectionnée.\n';
     }
     if(alternativeHnfCalcique){
       texte += '• HNF calcique (Calciparine) SC : repère curatif du protocole : 333 UI/kg pour la 1re injection, puis 250 UI/kg toutes les 12 h ; alternative à l’HNF IVSE, ne pas associer les deux schémas.\n';
@@ -2232,7 +2242,7 @@ async function copierOrdonnanceAnticoag(){
     }
     // Les éventuels relais par voie orale restent exprimés en mg par prise.
     if(items.some(x => /relais par aspirine|aspirine 75 mg/i.test(x))){
-      texte += '• Aspirine (relais per os si prescrit) : .......... mg par prise ; dates et heures de prise : ........................................\n';
+      texte += '• Relais par aspirine 75 mg : 1 sachet (75 mg) per os une fois par jour à partir de J-5 avant le geste. Date de début : .......... ; date de reprise de la dose habituelle et arrêt de la dose de 75 mg : ..........\n';
     }
   } else if(items.some(x => /aucun relais héparinique|pas de relais héparinique/i.test(x))){
     texte += '\n• Aucun relais injectable à organiser selon les éléments sélectionnés.\n';
